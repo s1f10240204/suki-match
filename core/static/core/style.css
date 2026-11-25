@@ -483,7 +483,7 @@ a.pt-desc { text-decoration: underline; text-underline-offset: 2px; }
 .auth-page form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 12px 0; box-shadow: var(--shadow); }
 .auth-page form p, .auth-page form > div { margin-bottom: 12px; }
 .auth-page label { display: block; font-weight: 700; font-size: .88rem; margin-bottom: 4px; }
-.auth-page button[type=submit]:not(.btn):not(.btn-text):not(.pw-toggle), .auth-page form button:not(.btn-text):not(.btn):not(.pw-toggle) {
+.auth-page button[type=submit]:not(.btn):not(.btn-text):not(.pw-toggle):not(.wheel-date-btn), .auth-page form button:not(.btn-text):not(.btn):not(.pw-toggle):not(.wheel-date-btn) {
     width: 100%; padding: 12px 20px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer;
 }
 .auth-page a:not(.btn) { color: var(--primary-dark); font-weight: 700; }

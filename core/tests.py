@@ -829,6 +829,32 @@ class SignupTests(TestCase):
         response = self.client.get(reverse('account_signup'))
         self.assertContains(response, 'data-wheel-date')
         self.assertNotContains(response, 'type="date"')
+
+    def test_password_check_api_rules(self):
+        url = reverse('core:password_check_api')
+        def check(password, **extra):
+            payload = {'password': password}
+            payload.update(extra)
+            r = self.client.post(url, data=json.dumps(payload), content_type='application/json')
+            self.assertEqual(r.status_code, 200)
+            return r.json()
+        # 短い: 文字数だけ未達、その他は満たす
+        result = check('Ab3!xy')
+        self.assertFalse(result['length'])
+        self.assertTrue(result['not_numeric'])
+        self.assertTrue(result['not_common'])
+        self.assertTrue(result['not_similar'])
+        # 数字のみ+よく使われる: 2項目が未達
+        result = check('12345678')
+        self.assertTrue(result['length'])
+        self.assertFalse(result['not_numeric'])
+        self.assertFalse(result['not_common'])
+        # ユーザー名と似すぎ
+        result = check('suzuki.taro99', username='suzuki.taro', email='taro@example.com')
+        self.assertFalse(result['not_similar'])
+        # 強いパスワードは全項目クリア
+        result = check('Xq7!mzR9wT')
+        self.assertTrue(all(result.values()))
         # アカウント設定画面も同じ
         user = make_user('wheel', birth_date='2000-04-01')
         self.client.force_login(user)

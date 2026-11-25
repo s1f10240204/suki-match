@@ -8,6 +8,8 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Sum
 from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.contrib.auth.password_validation import get_default_password_validators
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -1517,6 +1519,38 @@ def skill_search(request):
     results = skills.search(request.GET.get('q', ''))
     return JsonResponse({'results': [{'name': s.name, 'official': s.is_official, 'similar': s.is_similar}
                                      for s in results]})
+
+
+
+@require_POST
+def password_check_api(request):
+    """パスワード入力中の要件チェック用(登録・変更フォームのライブ表示)。
+    受け取ったパスワードは保存も記録もしない。判定は登録時と同じ Django のバリデータで行う。"""
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'invalid'}, status=400)
+    password = payload.get('password') or ''
+    if not isinstance(password, str) or len(password) > 256:
+        return JsonResponse({'error': 'invalid'}, status=400)
+    if request.user.is_authenticated:
+        user = request.user
+    else:
+        user = User(username=str(payload.get('username') or '')[:150],
+                               email=str(payload.get('email') or '')[:254], first_name='', last_name='')
+    keys = {'MinimumLengthValidator': 'length', 'NumericPasswordValidator': 'not_numeric',
+            'CommonPasswordValidator': 'not_common', 'UserAttributeSimilarityValidator': 'not_similar'}
+    result = {}
+    for validator in get_default_password_validators():
+        key = keys.get(type(validator).__name__)
+        if not key:
+            continue
+        try:
+            validator.validate(password, user)
+            result[key] = True
+        except ValidationError:
+            result[key] = False
+    return JsonResponse(result)
 
 
 # ---------- 運用 ----------

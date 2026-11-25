@@ -59,6 +59,7 @@ urlpatterns = [
     path('api/skills/', views.skill_search, name='skill_search'),
     path('api/area-label/', views.area_label_api, name='area_label_api'),
     path('api/place-search/', views.place_search_api, name='place_search_api'),
+    path('api/password-check/', views.password_check_api, name='password_check_api'),
     path('faq/', views.faq_page, name='faq'),
     path('support/', views.support_page, name='support'),
     path('support/ask/', views.support_ask, name='support_ask'),

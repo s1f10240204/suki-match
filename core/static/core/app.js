@@ -848,6 +848,95 @@
     }
     document.querySelectorAll('input[data-wheel-date]').forEach(setupWheelDate);
 
+    // ---------- パスワード要件のライブチェック(満たすと緑チェック) ----------
+    function setupPwRules(pw1) {
+        var form = pw1.closest('form');
+        if (!form || pw1.dataset.pwRulesDone) { return; }
+        pw1.dataset.pwRulesDone = '1';
+        var pw2 = form.querySelector('input[name="password2"], input[name="new_password2"], input[name="newpassword2"]');
+        var usernameInput = form.querySelector('input[name="username"]');
+        var emailInput = form.querySelector('input[name="email"]');
+        var RULES = [
+            ['length', '8文字以上'],
+            ['not_similar', 'ユーザー名・メールアドレスと似すぎていない'],
+            ['not_common', 'よく使われるパスワードではない'],
+            ['not_numeric', '数字だけではない']
+        ];
+        if (pw2) { RULES.push(['match', '再入力と一致している']); }
+        var list = document.createElement('ul');
+        list.className = 'pw-rules';
+        var items = {};
+        RULES.forEach(function (pair) {
+            var li = document.createElement('li');
+            var mark = document.createElement('span');
+            mark.className = 'pw-rule-mark';
+            mark.setAttribute('aria-hidden', 'true');
+            mark.textContent = '✓';
+            var label = document.createElement('span');
+            label.textContent = pair[1];
+            li.appendChild(mark);
+            li.appendChild(label);
+            list.appendChild(li);
+            items[pair[0]] = li;
+        });
+        pw1.parentNode.insertBefore(list, pw1.nextSibling);
+        // 既定で出る静的な要件リスト(同じ内容)は、動的チェックに置き換えるので隠す
+        form.querySelectorAll('ul').forEach(function (ul) {
+            if (ul === list) { return; }
+            if (/似ているパスワード|最低\s*8\s*文字|よく使われるパスワード|数字だけ/.test(ul.textContent || '')) {
+                var box = ul.closest('.helptext') || ul;
+                box.style.display = 'none';
+            }
+        });
+        function csrf() {
+            var m = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+            return m ? decodeURIComponent(m[1]) : '';
+        }
+        var seq = 0, timer = null;
+        function setRule(key, ok, active) {
+            var li = items[key];
+            if (li) { li.classList.toggle('is-ok', Boolean(active && ok)); }
+        }
+        var state = {};
+        function apply() {
+            var pw = pw1.value;
+            RULES.forEach(function (pair) {
+                if (pair[0] === 'match') {
+                    setRule('match', Boolean(pw) && Boolean(pw2.value) && pw === pw2.value, Boolean(pw2 && pw2.value));
+                } else {
+                    setRule(pair[0], state[pair[0]], pw.length > 0);
+                }
+            });
+        }
+        function update(immediate) {
+            var pw = pw1.value;
+            // すぐ分かる2項目は先に反映し、残りはサーバーの判定を待つ
+            state.length = pw.length >= 8;
+            state.not_numeric = pw.length > 0 && !/^\d+$/.test(pw);
+            apply();
+            clearTimeout(timer);
+            var mySeq = ++seq;
+            timer = setTimeout(function () {
+                if (!pw) { return; }
+                fetch('/api/password-check/', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+                    body: JSON.stringify({ password: pw,
+                        username: usernameInput ? usernameInput.value : '',
+                        email: emailInput ? emailInput.value : '' })
+                }).then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (data) { if (data && mySeq === seq) { Object.keys(data).forEach(function (k) { state[k] = data[k]; }); apply(); } })
+                  .catch(function () {});
+            }, immediate ? 0 : 300);
+        }
+        pw1.addEventListener('input', function () { update(false); });
+        if (pw2) { pw2.addEventListener('input', function () { update(true); }); }
+        if (usernameInput) { usernameInput.addEventListener('input', function () { update(false); }); }
+        if (emailInput) { emailInput.addEventListener('input', function () { update(false); }); }
+        if (pw1.value) { update(true); }
+    }
+    document.querySelectorAll('input[name="password1"], input[name="new_password1"], input[name="newpassword1"]').forEach(setupPwRules);
+
     // ---------- WebSocket ----------
     var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
 

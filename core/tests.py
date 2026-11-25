@@ -855,6 +855,12 @@ class SignupTests(TestCase):
         # 強いパスワードは全項目クリア
         result = check('Xq7!mzR9wT')
         self.assertTrue(all(result.values()))
+
+    def test_login_page_renders(self):
+        # ログイン画面テンプレート(外部アカウントを上部へ並び替えた上書き)が壊れていないこと
+        response = self.client.get(reverse('account_login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="password"')
         # アカウント設定画面も同じ
         user = make_user('wheel', birth_date='2000-04-01')
         self.client.force_login(user)

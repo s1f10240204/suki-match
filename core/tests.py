@@ -824,6 +824,19 @@ class SignupTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.get(username='senior').simple_ui)  # 50歳以上はシンプルUI
 
+    def test_birth_date_uses_wheel_picker_not_calendar(self):
+        # 登録画面: カレンダー(type=date)ではなくホイールピッカー用マーカーで出る
+        response = self.client.get(reverse('account_signup'))
+        self.assertContains(response, 'data-wheel-date')
+        self.assertNotContains(response, 'type="date"')
+        # アカウント設定画面も同じ
+        user = make_user('wheel', birth_date='2000-04-01')
+        self.client.force_login(user)
+        response = self.client.get(reverse('core:account_settings'))
+        self.assertContains(response, 'data-wheel-date')
+        self.assertContains(response, '2000-04-01')
+        self.assertNotContains(response, 'type="date"')
+
 
 @override_settings(GEOCODER_ENABLED=False)
 class WebSocketTests(TransactionTestCase):

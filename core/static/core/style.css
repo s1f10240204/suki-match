@@ -541,11 +541,58 @@ a.pt-desc { text-decoration: underline; text-underline-offset: 2px; }
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; flex: none;
 }
 
-/* ---------- 生年月日入力 ---------- */
-.form input[type="date"] {
-    width: 100%; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px;
-    font: inherit; background: var(--surface-soft); color: var(--text);
+/* ---------- 生年月日入力(ホイールピッカー) ---------- */
+.wheel-date-btn {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    min-height: 48px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px;
+    font: inherit; background: var(--surface-soft); color: var(--text); cursor: pointer; text-align: left;
 }
+.wheel-date-btn.is-empty { color: var(--muted); }
+.wheel-date-btn:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(76, 139, 107, .15); background: #fff; }
+.wheel-date-chevron { color: var(--muted); font-size: .85em; flex: none; }
+.wheel-sheet {
+    position: fixed; inset: 0; z-index: 320; background: rgba(30, 25, 20, .45);
+    display: flex; align-items: flex-end; justify-content: center;
+}
+.wheel-panel {
+    background: var(--surface); width: min(94vw, 420px); margin: 0 12px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 24px; padding: 18px 18px 16px; box-shadow: 0 18px 50px rgba(50, 40, 25, .35);
+    animation: wheel-in .22s ease;
+}
+@keyframes wheel-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.wheel-head { display: flex; justify-content: space-between; align-items: center; }
+.wheel-head-date { color: #007aff; font-weight: 700; font-size: 1.05rem; }
+.wheel-close { width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface-soft); color: var(--muted); font-size: .95rem; cursor: pointer; flex: none; }
+.wheel-cols { position: relative; display: flex; height: 220px; margin: 6px 0 12px; }
+.wheel-highlight {
+    position: absolute; left: 2px; right: 2px; top: 50%; transform: translateY(-50%);
+    height: 44px; border-radius: 12px; background: rgba(30, 25, 20, .06); pointer-events: none;
+}
+.wheel-col {
+    flex: 1; overflow-y: auto; scroll-snap-type: y mandatory; padding: 88px 0;
+    scrollbar-width: none; position: relative; z-index: 1; -webkit-overflow-scrolling: touch;
+}
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-item {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 44px;
+    scroll-snap-align: center; border: 0; background: none; font: inherit; font-size: 1.02rem;
+    color: var(--muted); opacity: .5; cursor: pointer; white-space: nowrap; padding: 0 2px;
+}
+.wheel-item.is-selected { color: var(--text); font-weight: 700; opacity: 1; font-size: 1.14rem; }
+.wheel-actions { display: flex; justify-content: space-between; align-items: center; }
+.wheel-reset {
+    border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px;
+    padding: 10px 24px; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; color: var(--text);
+}
+.wheel-confirm {
+    width: 56px; height: 56px; border-radius: 50%; border: 0; background: #007aff; color: #fff;
+    font-size: 1.45rem; font-weight: 700; cursor: pointer; flex: none;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(0, 122, 255, .35);
+}
+.wheel-confirm:active { transform: scale(.94); }
+body.simple-ui .wheel-date-btn { min-height: 56px; }
+body.simple-ui .wheel-item { font-size: 1.12rem; }
+body.simple-ui .wheel-item.is-selected { font-size: 1.24rem; }
 
 /* ---------- シンプルUI(お年寄り向け再設計: 大きい・濃い・少ない) ---------- */
 /* 方針: ①文字は19px基準でコントラスト強く ②押す場所は最低56px ③迷う要素は隠す */

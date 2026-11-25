@@ -654,6 +654,200 @@
     }
     document.querySelectorAll('input[data-skill-picker]').forEach(setupSkillPicker);
 
+    // ---------- 生年月日ホイールピッカー(年・月・日を1画面で選ぶ) ----------
+    function setupWheelDate(original) {
+        var ITEM_H = 44, MIN_YEAR = 1900, MAX_YEAR = new Date().getFullYear();
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'wheel-date-btn';
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        var sheet = null, sel = null, cols = {}, headEl = null, prevOverflow = '';
+
+        function parseValue() {
+            var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((original.value || '').trim());
+            if (!m) { return null; }
+            return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) };
+        }
+        function fmt(v) { return v ? v.y + '年' + v.mo + '月' + v.d + '日' : '選択してください'; }
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        function daysIn(y, mo) { return new Date(y, mo, 0).getDate(); }
+        function range(a, b) { var r = []; for (var i = a; i <= b; i++) { r.push(i); } return r; }
+        function syncTrigger() {
+            var v = parseValue();
+            trigger.textContent = '';
+            var s = document.createElement('span');
+            s.textContent = fmt(v);
+            var c = document.createElement('span');
+            c.className = 'wheel-date-chevron';
+            c.setAttribute('aria-hidden', 'true');
+            c.textContent = '▾';
+            trigger.appendChild(s);
+            trigger.appendChild(c);
+            trigger.classList.toggle('is-empty', !v);
+        }
+        function fireChange() {
+            original.dispatchEvent(new Event('input', { bubbles: true }));
+            original.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function markSelected(kind) {
+            var col = cols[kind];
+            if (!col) { return; }
+            var cur = kind === 'year' ? sel.y : kind === 'month' ? sel.mo : sel.d;
+            col.querySelectorAll('.wheel-item').forEach(function (it) {
+                it.classList.toggle('is-selected', Number(it.dataset.value) === cur);
+            });
+        }
+        function scrollToValue(kind, value, smooth) {
+            var col = cols[kind];
+            if (!col || !col._values) { return; }
+            var idx = col._values.indexOf(value);
+            if (idx < 0) { idx = 0; }
+            col.scrollTo({ top: idx * ITEM_H, behavior: smooth ? 'smooth' : 'auto' });
+            markSelected(kind);
+        }
+        function fillCol(kind, values) {
+            var col = cols[kind];
+            col.textContent = '';
+            col._values = values;
+            values.forEach(function (val) {
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'wheel-item';
+                item.dataset.value = val;
+                item.textContent = kind === 'year' ? val + '年' : kind === 'month' ? val + '月' : val + '日';
+                item.addEventListener('click', function () { scrollToValue(kind, val, true); });
+                col.appendChild(item);
+            });
+            markSelected(kind);
+        }
+        function rebuildDays() {
+            var max = daysIn(sel.y, sel.mo);
+            if (sel.d > max) { sel.d = max; }
+            fillCol('day', range(1, max));
+            scrollToValue('day', sel.d, false);
+        }
+        function onScroll(kind) {
+            var col = cols[kind];
+            if (!col || !col._values || !sel) { return; }
+            var idx = Math.round(col.scrollTop / ITEM_H);
+            idx = Math.max(0, Math.min(col._values.length - 1, idx));
+            var val = col._values[idx];
+            if (kind === 'year' && val !== sel.y) { sel.y = val; rebuildDays(); }
+            else if (kind === 'month' && val !== sel.mo) { sel.mo = val; rebuildDays(); }
+            else if (kind === 'day') { sel.d = val; }
+            markSelected(kind);
+            if (headEl) { headEl.textContent = fmt(sel); }
+        }
+        function buildCol(kind) {
+            var col = document.createElement('div');
+            col.className = 'wheel-col';
+            col.setAttribute('data-kind', kind);
+            var timer = null;
+            col.addEventListener('scroll', function () {
+                onScroll(kind);
+                clearTimeout(timer);
+                timer = setTimeout(function () { onScroll(kind); }, 60);
+            });
+            cols[kind] = col;
+            return col;
+        }
+        function closeSheet() {
+            if (!sheet) { return; }
+            sheet.remove();
+            sheet = null;
+            cols = {};
+            headEl = null;
+            document.body.style.overflow = prevOverflow;
+        }
+        function openSheet() {
+            if (sheet) { return; }
+            sel = parseValue() || { y: 2000, mo: 1, d: 1 };
+            if (sel.y < MIN_YEAR) { sel.y = MIN_YEAR; }
+            if (sel.y > MAX_YEAR) { sel.y = MAX_YEAR; }
+            prevOverflow = document.body.style.overflow || '';
+            document.body.style.overflow = 'hidden';
+
+            sheet = document.createElement('div');
+            sheet.className = 'wheel-sheet';
+            var panel = document.createElement('div');
+            panel.className = 'wheel-panel';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-modal', 'true');
+            panel.setAttribute('aria-label', '生年月日を選択');
+
+            var head = document.createElement('div');
+            head.className = 'wheel-head';
+            headEl = document.createElement('span');
+            headEl.className = 'wheel-head-date';
+            headEl.textContent = fmt(sel);
+            var closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'wheel-close';
+            closeBtn.setAttribute('aria-label', '閉じる');
+            closeBtn.textContent = '✕';
+            closeBtn.addEventListener('click', closeSheet);
+            head.appendChild(headEl);
+            head.appendChild(closeBtn);
+
+            var colsWrap = document.createElement('div');
+            colsWrap.className = 'wheel-cols';
+            var hl = document.createElement('div');
+            hl.className = 'wheel-highlight';
+            colsWrap.appendChild(hl);
+            colsWrap.appendChild(buildCol('year'));
+            colsWrap.appendChild(buildCol('month'));
+            colsWrap.appendChild(buildCol('day'));
+
+            var actions = document.createElement('div');
+            actions.className = 'wheel-actions';
+            var reset = document.createElement('button');
+            reset.type = 'button';
+            reset.className = 'wheel-reset';
+            reset.textContent = 'リセット';
+            reset.addEventListener('click', function () {
+                original.value = '';
+                fireChange();
+                syncTrigger();
+                closeSheet();
+            });
+            var confirm = document.createElement('button');
+            confirm.type = 'button';
+            confirm.className = 'wheel-confirm';
+            confirm.setAttribute('aria-label', '決定');
+            confirm.textContent = '✓';
+            confirm.addEventListener('click', function () {
+                original.value = sel.y + '-' + pad(sel.mo) + '-' + pad(sel.d);
+                fireChange();
+                syncTrigger();
+                closeSheet();
+            });
+            actions.appendChild(reset);
+            actions.appendChild(confirm);
+
+            panel.appendChild(head);
+            panel.appendChild(colsWrap);
+            panel.appendChild(actions);
+            sheet.appendChild(panel);
+            sheet.addEventListener('click', function (e) { if (e.target === sheet) { closeSheet(); } });
+            document.body.appendChild(sheet);
+
+            fillCol('year', range(MIN_YEAR, MAX_YEAR));
+            fillCol('month', range(1, 12));
+            fillCol('day', range(1, daysIn(sel.y, sel.mo)));
+            requestAnimationFrame(function () {
+                scrollToValue('year', sel.y, false);
+                scrollToValue('month', sel.mo, false);
+                scrollToValue('day', sel.d, false);
+            });
+        }
+
+        original.parentNode.insertBefore(trigger, original);
+        original.type = 'hidden';
+        trigger.addEventListener('click', openSheet);
+        syncTrigger();
+    }
+    document.querySelectorAll('input[data-wheel-date]').forEach(setupWheelDate);
+
     // ---------- WebSocket ----------
     var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
 

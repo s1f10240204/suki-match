@@ -94,7 +94,7 @@ class AccountForm(forms.ModelForm):
         labels = {'username': 'ユーザー名', 'simple_ui': 'シンプルUI（大きな文字・ボタン）',
                   'leave_footprints': 'プロフィールを見たときに足あとを残す'}
         help_texts = {'username': '表示名として使われます（半角英数字と @ . + - _ が使えます）'}
-        widgets = {'birth_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        widgets = {'birth_date': forms.DateInput(attrs={'type': 'text', 'data-wheel-date': '1', 'placeholder': '年 / 月 / 日'}, format='%Y-%m-%d'),
                    'simple_ui': forms.CheckboxInput(attrs={'class': 'switch'}),
                    'leave_footprints': forms.CheckboxInput(attrs={'class': 'switch'})}
 
@@ -104,7 +104,7 @@ class CustomSignupForm(_AllauthSignupForm):
 
     birth_date = forms.DateField(
         label='生年月日', required=True,
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        widget=forms.DateInput(attrs={'type': 'text', 'data-wheel-date': '1', 'placeholder': '年 / 月 / 日'}, format='%Y-%m-%d'),
         help_text='50歳以上の方には、文字やボタンが大きい「シンプルUI」が最初から有効になります（あとから変更できます）。')
 
     def signup(self, request, user):

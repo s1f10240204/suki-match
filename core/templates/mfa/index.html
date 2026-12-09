@@ -1,9 +1,30 @@
 {% extends "mfa/base_manage.html" %}
 
-{% block head_title %}多要素認証{% endblock head_title %}
+{% block head_title %}パスキー・二段階認証{% endblock head_title %}
 
 {% block content %}
-<div class="page-head"><h1>多要素認証</h1></div>
+<div class="page-head"><h1>パスキー・二段階認証</h1></div>
+
+{% if "webauthn" in MFA_SUPPORTED_TYPES %}
+<section class="card">
+    <h2 class="section-title">パスキー</h2>
+    {% if authenticators.webauthn %}
+        <p>パスキーが{{ authenticators.webauthn|length }}件登録されています。指紋・顔認証などでログインできます。</p>
+        <ul class="passkey-list">
+            {% for auth in authenticators.webauthn %}
+            <li>{{ auth.name }}</li>
+            {% endfor %}
+        </ul>
+        <div class="button-row">
+            <a class="btn btn-ghost" href="{% url 'mfa_list_webauthn' %}">管理する</a>
+            <a class="btn btn-outline" href="{% url 'mfa_add_webauthn' %}">追加する</a>
+        </div>
+    {% else %}
+        <p>パスキーはまだ登録されていません。登録すると、パスワードの代わりに指紋・顔認証などでログインできます。</p>
+        <a class="btn btn-primary btn-block" href="{% url 'mfa_add_webauthn' %}">パスキーを登録する</a>
+    {% endif %}
+</section>
+{% endif %}
 
 {% if "totp" in MFA_SUPPORTED_TYPES %}
 <section class="card">

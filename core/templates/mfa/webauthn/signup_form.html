@@ -1,0 +1,45 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n %}
+{% load static %}
+{% load allauth %}
+{% block content %}
+    {% element h1 %}
+        パスキーを作成
+    {% endelement %}
+    {% element p %}
+        このアカウント用のパスキーを作成します。あとから別の端末のパスキーも追加できるので、名前を付けて区別してください。
+    {% endelement %}
+    {% url 'mfa_signup_webauthn' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form %}
+            {% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            {% element button id="mfa_webauthn_signup" type="button" %}
+                作成する
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+    {% element button type="submit" form="logout-from-stage" tags="link,cancel" %}
+        キャンセル
+    {% endelement %}
+    <form id="logout-from-stage"
+          method="post"
+          action="{% url 'account_logout' %}">
+        <input type="hidden" name="next" value="{% url 'account_login' %}">
+        {% csrf_token %}
+    </form>
+    {% include "mfa/webauthn/snippets/scripts.html" %}
+    {{ js_data|json_script:"js_data" }}
+    <script data-allauth-onload="allauth.webauthn.forms.signupForm" type="application/json">
+    {
+    "ids": {
+        "signup": "mfa_webauthn_signup",
+        "credential": "{{ form.credential.auto_id }}",
+        "data": "js_data"
+    }
+}
+    </script>
+{% endblock %}

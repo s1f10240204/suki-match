@@ -17,16 +17,27 @@
             {% endelement %}
             {% include "socialaccount/snippets/provider_list.html" with process="login" %}
             {% include "socialaccount/snippets/login_extra.html" %}
-            {% if not SOCIALACCOUNT_ONLY %}
-                {% element hr %}
-                {% endelement %}
-                {% element h2 %}
-                    メールアドレスでログイン
-                {% endelement %}
-            {% endif %}
         {% endif %}
     {% endif %}
+    {% if PASSKEY_LOGIN_ENABLED %}
+        {% element hr %}
+        {% endelement %}
+        {% element h2 %}
+            パスキーでログイン
+        {% endelement %}
+        {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}
+            パスキーでログイン
+        {% endelement %}
+        {% element p %}
+            登録済みのパスキー(指紋・顔認証など)でログインできます。
+        {% endelement %}
+    {% endif %}
     {% if not SOCIALACCOUNT_ONLY %}
+        {% element hr %}
+        {% endelement %}
+        {% element h2 %}
+            メールアドレスでログイン
+        {% endelement %}
         {% setvar link %}
             <a href="{{ signup_url }}">
             {% endsetvar %}
@@ -51,20 +62,13 @@
             {% endslot %}
         {% endelement %}
     {% endif %}
-    {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED %}
+    {% if LOGIN_BY_CODE_ENABLED %}
         {% element hr %}
         {% endelement %}
         {% element button_group vertical=True %}
-            {% if PASSKEY_LOGIN_ENABLED %}
-                {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}
-                    {% trans "Sign in with a passkey" %}
-                {% endelement %}
-            {% endif %}
-            {% if LOGIN_BY_CODE_ENABLED %}
-                {% element button href=request_login_code_url tags="prominent,login,outline,primary" %}
-                    {% trans "Send me a sign-in code" %}
-                {% endelement %}
-            {% endif %}
+            {% element button href=request_login_code_url tags="prominent,login,outline,primary" %}
+                {% trans "Send me a sign-in code" %}
+            {% endelement %}
         {% endelement %}
     {% endif %}
 {% endblock content %}

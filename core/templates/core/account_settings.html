@@ -21,7 +21,7 @@
     <a class="list-row" href="{% url 'account_email' %}"><span>メールアドレス</span><span class="meta">{{ user.email|default:"未登録" }} ›</span></a>
     <a class="list-row" href="{% url 'account_change_password' %}"><span>パスワードの変更</span><span class="meta">›</span></a>
     <a class="list-row" href="{% url 'socialaccount_connections' %}"><span>外部アカウント連携</span><span class="meta">›</span></a>
-    <a class="list-row" href="{% url 'mfa_index' %}"><span>二段階認証</span><span class="meta">›</span></a>
+    <a class="list-row" href="{% url 'mfa_index' %}"><span>パスキー・二段階認証</span><span class="meta">›</span></a>
     <a class="list-row" href="{% url 'core:data_export' %}"><span>自分のデータをダウンロード</span><span class="meta">›</span></a>
     <a class="list-row" href="{% url 'core:terms' %}"><span>利用規約</span><span class="meta">›</span></a>
     <a class="list-row" href="{% url 'core:privacy' %}"><span>プライバシーポリシー</span><span class="meta">›</span></a>

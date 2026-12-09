@@ -1,4 +1,5 @@
 from django.conf import settings
+from allauth.mfa.models import Authenticator
 from django.db.models import Q
 
 from . import services
@@ -24,7 +25,12 @@ def app_context(request):
     if suppress_pk:  # チャット画面では、その依頼自身のバーはヘッダーと重複するので除く
         active_matches = [m for m in active_matches if m.help_request_id != suppress_pk]
         pending_requests = [hr for hr in pending_requests if hr.pk != suppress_pk]
+    has_passkey = Authenticator.objects.filter(
+        user=user, type=Authenticator.Type.WEBAUTHN).exists()
     context.update({
+        'has_passkey': has_passkey,
+        'show_passkey_prompt': (not has_passkey
+                                and not request.path.startswith('/accounts/')),
         'active_matches': active_matches,
         'pending_requests': pending_requests,
         'unread_count': user.notifications.filter(is_read=False).count(),

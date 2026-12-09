@@ -937,6 +937,20 @@
     }
     document.querySelectorAll('input[name="password1"], input[name="new_password1"], input[name="newpassword1"]').forEach(setupPwRules);
 
+    // パスキー登録の案内バナー(閉じたらこのセッションでは再表示しない)
+    (function setupPasskeyBanner() {
+        var banner = document.getElementById('passkey-banner');
+        if (!banner) return;
+        try {
+            if (sessionStorage.getItem('passkeyBannerDismissed')) { banner.remove(); return; }
+        } catch (e) { /* sessionStorage不可なら表示したまま */ }
+        var close = document.getElementById('passkey-banner-close');
+        if (close) close.addEventListener('click', function () {
+            banner.remove();
+            try { sessionStorage.setItem('passkeyBannerDismissed', '1'); } catch (e) {}
+        });
+    })();
+
     // ---------- WebSocket ----------
     var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
 

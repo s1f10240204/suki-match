@@ -25,16 +25,27 @@
             {% endelement %}
             {% include "socialaccount/snippets/provider_list.html" with process="login" %}
             {% include "socialaccount/snippets/login_extra.html" %}
-            {% if not SOCIALACCOUNT_ONLY %}
-                {% element hr %}
-                {% endelement %}
-                {% element h2 %}
-                    メールアドレスで作成
-                {% endelement %}
-            {% endif %}
         {% endif %}
     {% endif %}
+    {% if PASSKEY_SIGNUP_ENABLED %}
+        {% element hr %}
+        {% endelement %}
+        {% element h2 %}
+            パスキーで作成
+        {% endelement %}
+        {% element button href=signup_by_passkey_url tags="prominent,signup,outline,primary" %}
+            パスキーで作成する
+        {% endelement %}
+        {% element p %}
+            パスワードは不要です。指紋・顔認証などでログインできるようになります。
+        {% endelement %}
+    {% endif %}
     {% if not SOCIALACCOUNT_ONLY %}
+        {% element hr %}
+        {% endelement %}
+        {% element h2 %}
+            メールアドレスで作成
+        {% endelement %}
         {% url 'account_signup' as action_url %}
         {% element form form=form method="post" action=action_url tags="entrance,signup" %}
             {% slot body %}
@@ -48,13 +59,6 @@
                     {% trans "Sign Up" %}
                 {% endelement %}
             {% endslot %}
-        {% endelement %}
-    {% endif %}
-    {% if PASSKEY_SIGNUP_ENABLED %}
-        {% element hr %}
-        {% endelement %}
-        {% element button href=signup_by_passkey_url tags="prominent,signup,outline,primary" %}
-            {% trans "Sign up using a passkey" %}
         {% endelement %}
     {% endif %}
 {% endblock content %}

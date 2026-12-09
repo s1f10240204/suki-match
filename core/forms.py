@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 
 from allauth.account.forms import SignupForm as _AllauthSignupForm
+from allauth.mfa.webauthn.forms import AddWebAuthnForm as _AddWebAuthnForm
 
 from django import forms
 from django.urls import reverse_lazy
@@ -19,6 +20,20 @@ DURATION_CHOICES = [(15, '15分'), (30, '30分'), (45, '45分'), (60, '1時間')
 SCHEDULE_MIN_LEAD = timedelta(minutes=30)
 SCHEDULE_MAX_LEAD = timedelta(days=7)
 LOCATION_REQUIRED = '場所を指定してください(住所で検索、現在地を取得、または地図をタップ)。'
+
+
+class PasskeyAddForm(_AddWebAuthnForm):
+    """パスキー登録フォーム。パスキーのみでログインできる形(パスワードレス)を既定でONにする。"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'passwordless' in self.fields:
+            field = self.fields['passwordless']
+            field.initial = True
+            field.label = 'パスキーだけでログインできるようにする'
+            field.help_text = '指紋・顔認証・PINの確認が必要になります。通常はONのまま登録してください。'
+        if 'name' in self.fields:
+            self.fields['name'].label = 'パスキーの名前(例: iPhone)'
 
 
 class SkillNamesField(forms.CharField):

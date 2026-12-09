@@ -63,9 +63,12 @@ INSTALLED_APPS = [
     'allauth.account',
     'allauth.socialaccount',
 ]
-# 二段階認証(任意でONにできる。認証アプリのTOTP＋リカバリーコード)
+# 二段階認証＋パスキー(パスキー移行の第1段階: パスキーログイン/登録を追加し、既存のログイン方法は残す)
 INSTALLED_APPS.append('allauth.mfa')
-MFA_SUPPORTED_TYPES = ['totp', 'recovery_codes']
+MFA_SUPPORTED_TYPES = ['totp', 'recovery_codes', 'webauthn']
+MFA_PASSKEY_LOGIN_ENABLED = True
+MFA_PASSKEY_SIGNUP_ENABLED = True
+MFA_FORMS = {'add_webauthn': 'core.forms.PasskeyAddForm'}
 
 # Googleの認証情報が設定されているときだけGoogleログインを有効化する
 if GOOGLE_CLIENT_ID:

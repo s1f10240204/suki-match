@@ -3248,6 +3248,79 @@ class ServicePolishTests(BaseTestCase):
         self.assertEqual(response.status_code, 200)
 
 
+class PasskeyPhase1Tests(BaseTestCase):
+    """パスキー移行の第1段階: パスキーログイン/登録の追加と未登録者への案内。"""
+
+    PW = 'pk-pass-12345'
+
+    def _add_passkey(self, user, name='テスト用パスキー'):
+        from allauth.mfa.models import Authenticator
+        return Authenticator.objects.create(
+            user=user, type=Authenticator.Type.WEBAUTHN,
+            data={'name': name, 'credential': {}})
+
+    def _login(self, name):
+        user = User.objects.create_user(name, email=f'{name}@example.jp', password=self.PW)
+        self.assertTrue(self.client.login(username=name, password=self.PW))
+        return user
+
+    def test_login_page_shows_passkey_before_email(self):
+        response = self.client.get(reverse('account_login'))
+        self.assertEqual(response.status_code, 200)
+        text = response.content.decode('utf-8', 'ignore')
+        self.assertIn('id="passkey_login"', text)
+        self.assertLess(text.index('パスキーでログイン'), text.index('メールアドレスでログイン'))
+
+    def test_signup_page_shows_passkey_before_email(self):
+        response = self.client.get(reverse('account_signup'))
+        self.assertEqual(response.status_code, 200)
+        text = response.content.decode('utf-8', 'ignore')
+        self.assertIn('パスキーで作成', text)
+        self.assertLess(text.index('パスキーで作成'), text.index('メールアドレスで作成'))
+
+    def test_banner_shown_until_passkey_registered(self):
+        user = make_user('pk_banner')
+        self.client.force_login(user)
+        response = self.client.get(reverse('core:help_request_list'))
+        self.assertContains(response, 'パスキーの登録をお願いします')
+        self._add_passkey(user)
+        response = self.client.get(reverse('core:help_request_list'))
+        self.assertNotContains(response, 'パスキーの登録をお願いします')
+
+    def test_banner_hidden_on_account_pages(self):
+        user = make_user('pk_banner2')
+        self.client.force_login(user)
+        response = self.client.get(reverse('mfa_index'))
+        self.assertNotContains(response, 'パスキーの登録をお願いします')
+
+    def test_mfa_index_passkey_section(self):
+        user = make_user('pk_index')
+        self.client.force_login(user)
+        response = self.client.get(reverse('mfa_index'))
+        self.assertContains(response, 'パスキーを登録する')
+        self._add_passkey(user)
+        response = self.client.get(reverse('mfa_index'))
+        self.assertContains(response, 'テスト用パスキー')
+        self.assertContains(response, '管理する')
+
+    def test_add_passkey_page_passwordless_checked(self):
+        import re
+        self._login('pk_add')
+        response = self.client.get(reverse('mfa_add_webauthn'), follow=True)
+        text = response.content.decode('utf-8', 'ignore')
+        if 'reauthenticate' in text or 'アクセス確認' in text:
+            fields = dict(re.findall(r'<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"', text))
+            fields = {k: v for k, v in fields.items() if k != 'password'}
+            fields['password'] = self.PW
+            response = self.client.post('/accounts/reauthenticate/', fields, follow=True)
+            text = response.content.decode('utf-8', 'ignore')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('パスキーを登録', text)
+        m = re.search(r'<input[^>]+name="passwordless"[^>]*>', text)
+        self.assertIsNotNone(m)
+        self.assertIn('checked', m.group(0))
+
+
 class AutoCancelTests(BaseTestCase):
     """マッチングから24時間完了しないマッチの自動キャンセル(繰り返すとペナルティ)。"""
 

@@ -3303,6 +3303,33 @@ class PasskeyPhase1Tests(BaseTestCase):
         self.assertContains(response, 'テスト用パスキー')
         self.assertContains(response, '管理する')
 
+    def _get_with_reauth(self, url):
+        import re
+        response = self.client.get(url, follow=True)
+        text = response.content.decode('utf-8', 'ignore')
+        if 'reauthenticate' in text or 'アクセス確認' in text:
+            fields = dict(re.findall(r'<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"', text))
+            fields = {k: v for k, v in fields.items() if k != 'password'}
+            fields['password'] = self.PW
+            response = self.client.post('/accounts/reauthenticate/', fields, follow=True)
+        return response
+
+    def test_passkey_management_pages_render(self):
+        """管理画面(一覧・名前変更・削除)が500にならないこと(humanize未導入の回帰防止)。"""
+        user = self._login('pk_manage')
+        response = self._get_with_reauth(reverse('mfa_list_webauthn'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'まだパスキーが登録されていません')
+        auth = self._add_passkey(user)
+        response = self._get_with_reauth(reverse('mfa_list_webauthn'))
+        self.assertContains(response, 'テスト用パスキー')
+        response = self._get_with_reauth(reverse('mfa_edit_webauthn', kwargs={'pk': auth.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'パスキーの名前を変更')
+        response = self._get_with_reauth(reverse('mfa_remove_webauthn', kwargs={'pk': auth.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'パスキーを削除')
+
     def test_add_passkey_page_passwordless_checked(self):
         import re
         self._login('pk_add')

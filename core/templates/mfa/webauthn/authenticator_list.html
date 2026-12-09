@@ -1,0 +1,37 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load i18n %}
+{% load allauth %}
+{% block head_title %}パスキーの管理{% endblock head_title %}
+{% block content %}
+<div class="page-head"><h1>パスキーの管理</h1></div>
+
+<section class="card">
+    {% if authenticators|length == 0 %}
+        <p>まだパスキーが登録されていません。</p>
+    {% else %}
+        {% for authenticator in authenticators %}
+        <div class="passkey-row">
+            <div class="passkey-row-main">
+                <strong>{{ authenticator.wrap.name }}</strong>
+                {% if authenticator.wrap.is_passwordless is True %}
+                    <span class="badge-ok">パスキー</span>
+                {% elif authenticator.wrap.is_passwordless is False %}
+                    <span class="badge-warn">セキュリティキー</span>
+                {% endif %}
+                <div class="meta">
+                    {{ authenticator.created_at|date:"Y年n月j日" }}に登録
+                    {% if authenticator.last_used_at %}・最終利用 {{ authenticator.last_used_at|date:"Y年n月j日" }}{% else %}・未使用{% endif %}
+                </div>
+            </div>
+            <div class="button-row">
+                <a class="btn btn-ghost" href="{% url 'mfa_edit_webauthn' pk=authenticator.pk %}">名前を変更</a>
+                <a class="btn btn-danger" href="{% url 'mfa_remove_webauthn' pk=authenticator.pk %}">削除</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+    <a class="btn btn-primary btn-block" href="{% url 'mfa_add_webauthn' %}">パスキーを追加する</a>
+</section>
+
+<p><a href="{% url 'mfa_index' %}">← パスキー・二段階認証に戻る</a></p>
+{% endblock content %}

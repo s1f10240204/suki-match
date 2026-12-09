@@ -1,0 +1,26 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load i18n %}
+{% load static %}
+{% load allauth %}
+{% block head_title %}パスキーの名前を変更{% endblock head_title %}
+{% block content %}
+<div class="page-head"><h1>パスキーの名前を変更</h1></div>
+
+<section class="card">
+    {% url 'mfa_edit_webauthn' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% csrf_token %}
+            {% element fields form=form %}
+            {% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            {% element button id="mfa_webauthn_edit" type="submit" %}
+                保存する
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+</section>
+
+<p><a href="{% url 'mfa_list_webauthn' %}">← パスキーの管理に戻る</a></p>
+{% endblock content %}

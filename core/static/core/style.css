@@ -941,6 +941,19 @@ ul.socialaccount_providers li { list-style: none; }
     background: #fff; color: #8a3d12; border: 0; border-radius: 10px;
     font: inherit; font-weight: 700; padding: 8px 14px; cursor: pointer; white-space: nowrap;
 }
+.passkey-list { margin: 8px 0 12px; padding-left: 1.2em; }
+.passkey-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border, #e5e0d5);
+}
+.passkey-row:last-of-type { border-bottom: 0; }
+.passkey-row-main { min-width: 0; }
+.badge-ok, .badge-warn {
+    display: inline-block; border-radius: 999px; padding: 1px 8px;
+    font-size: .75rem; font-weight: 700; margin-left: 6px; vertical-align: 1px;
+}
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
 .passkey-banner {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     background: var(--warn-soft); color: #6b4d0e; border-bottom: 1px solid #ecd9ae;
